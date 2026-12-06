@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La Vedada</title>
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+
+  <script>
+    // ===== Textura de OBRA NEGRA (concreto sin acabado), generada sin imágenes =====
+    AFRAME.registerComponent('obra-negra', {
+      schema: { rx: {default: 6}, ry: {default: 2} },
+      init: function () {
+        var S = 512, c = document.createElement('canvas');
+        c.width = c.height = S;
+        var g = c.getContext('2d');
+        g.fillStyle = '#6a6762';
+        g.fillRect(0, 0, S, S);
+
+        for (var i = 0; i < 70000; i++) {
+          var v = 70 + Math.random() * 70 | 0;
+          g.fillStyle = 'rgba(' + v + ',' + (v - 2) + ',' + (v - 6) + ',0.4)';
+          g.fillRect(Math.random() * S, Math.random() * S, 1 + Math.random() * 2, 1 + Math.random() * 2);
+        }
+        for (var j = 0; j < 30; j++) {
+          var x = Math.random() * S, y = Math.random() * S, r = 30 + Math.random() * 90;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, 'rgba(25,22,20,0.28)');
+          gr.addColorStop(1, 'rgba(25,22,20,0)');
+          g.fillStyle = gr;
+          g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var k = 0; k < 400; k++) {
+          g.fillStyle = 'rgba(20,18,16,0.7)';
+          g.beginPath();
+          g.arc(Math.random() * S, Math.random() * S, 0.6 + Math.random() * 1.8, 0, 7);
+          g.fill();
+        }
+        g.strokeStyle = 'rgba(20,18,16,0.6)';
+        g.lineWidth = 1;
+        for (var m = 0; m < 6; m++) {
+          var px = Math.random() * S, py = Math.random() * S;
+          g.beginPath();
+          g.moveTo(px, py);
+          for (var n = 0; n < 14; n++) {
+            px += (Math.random() - 0.5) * 40;
+            py += Math.random() * 25;
+            g.lineTo(px, py);
+          }
+          g.stroke();
+        }
+        g.fillStyle = 'rgba(15,13,12,0.35)';
+        g.fillRect(0, S / 2 - 1, S, 3);
+
+        var tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(this.data.rx, this.data.ry);
+
+        var el = this.el;
+        var apply = function () {
+          var mesh = el.getObject3D('mesh');
+          if (!mesh) return;
+          mesh.material.map = tex;
+          mesh.material.bumpMap = tex;
+          mesh.material.bumpScale = 2;
+          mesh.material.roughness = 1;
+          mesh.material.metalness = 0;
+          mesh.material.needsUpdate = true;
+        };
+        if (el.hasLoaded) { apply(); } else { el.addEventListener('loaded', apply); }
+        el.addEventListener('object3dset', apply);
+      }
+    });
+
+    // ===== PIEDRA ROCOSA: textura de roca + forma irregular =====
+    AFRAME.registerComponent('piedra', {
+      schema: { rx: {default: 2}, ry: {default: 1}, irregular: {default: 0.09} },
+      init: function () {
+        if (!window.__texPiedra) {
+          var S = 512, c = document.createElement('canvas');
+          c.width = c.height = S;
+          var g = c.getContext('2d');
+          g.fillStyle = '#585c52';
+          g.fillRect(0, 0, S, S);
+
+          for (var i = 0; i < 160; i++) {
+            var cx = Math.random() * S, cy = Math.random() * S;
+            var rad = 25 + Math.random() * 70;
+            var tono = 60 + Math.random() * 60 | 0;
+            g.fillStyle = 'rgba(' + tono + ',' + (tono + 4) + ',' + (tono - 4) + ',0.55)';
+            g.beginPath();
+            var lados = 5 + Math.random() * 4 | 0;
+            for (var l = 0; l < lados; l++) {
+              var ang = (l / lados) * Math.PI * 2 + Math.random() * 0.5;
+              var rr = rad * (0.6 + Math.random() * 0.6);
+              var px = cx + Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr;
+              if (l === 0) g.moveTo(px, py); else g.lineTo(px, py);
+            }
+            g.closePath();
+            g.fill();
+            g.strokeStyle = 'rgba(15,16,12,0.45)';
+            g.lineWidth = 1.5;
+            g.stroke();
+          }
+          for (var j = 0; j < 90000; j++) {
+            var v = 40 + Math.random() * 110 | 0;
+            g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v - 6) + ',0.35)';
+            g.fillRect(Math.random() * S, Math.random() * S, 1 + Math.random() * 2, 1 + Math.random() * 2);
+          }
+          g.strokeStyle = 'rgba(8,9,6,0.8)';
+          for (var k = 0; k < 14; k++) {
+            var x = Math.random() * S, y = Math.random() * S;
+            g.lineWidth = 1 + Math.random() * 2;
+            g.beginPath();
+            g.moveTo(x, y);
+            for (var n = 0; n < 12; n++) {
+              x += (Math.random() - 0.5) * 50;
+              y += (Math.random() - 0.3) * 40;
+              g.lineTo(x, y);
+            }
+            g.stroke();
+          }
+          for (var m = 0; m < 22; m++) {
+            var mx = Math.random() * S, my = Math.random() * S, mr = 15 + Math.random() * 45;
+            var gr = g.createRadialGradient(mx, my, 0, mx, my, mr);
+            gr.addColorStop(0, 'rgba(92,118,70,0.35)');
+            gr.addColorStop(1, 'rgba(92,118,70,0)');
+            g.fillStyle = gr;
+            g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+          }
+          var t = new THREE.CanvasTexture(c);
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          window.__texPiedra = t;
+        }
+
+        var d = this.data, el = this.el;
+        var tex = window.__texPiedra.clone();
+        tex.needsUpdate = true;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(d.rx, d.ry);
+
+        var apply = function () {
+          var mesh = el.getObject3D('mesh');
+          if (!mesh) return;
+          var mat = mesh.material;
+          mat.map = tex;
+          mat.bumpMap = tex;
+          mat.bumpScale = 6;
+          mat.roughness = 1;
+          mat.metalness = 0;
+          mat.color.set('#ffffff');
+          mat.needsUpdate = true;
+
+          var geo = mesh.geometry;
+          if (geo.userData.rocosa) return;
+          geo.userData.rocosa = true;
+          var pos = geo.attributes.position;
+          for (var i = 0; i < pos.count; i++) {
+            var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+            var f = Math.sin(x * 9 + y * 6) * Math.cos(z * 8 - y * 4) +
+                    0.5 * Math.sin(x * 17 - z * 13 + y * 9);
+            var s = 1 + d.irregular * f;
+            pos.setX(i, x * s);
+            pos.setZ(i, z * s);
+          }
+          pos.needsUpdate = true;
+          geo.computeVertexNormals();
+        };
+        if (el.hasLoaded) { apply(); } else { el.addEventListener('loaded', apply); }
+      }
+    });
+
+    // ===== IMAGEN DEL TÍTULO INCRUSTADA EN EL MURO =====
+    AFRAME.registerComponent('titulo-muro', {
+      schema: {
+        ancho:    {default: 7},        // ancho del título (metros)
+        radio:    {default: 7.46},     // pegado al muro (el muro mide 7.5)
+        y:        {default: 2.25},     // altura del centro, entre las juntas del muro
+        brillo:   {default: 0.55}      // intensidad de la imagen
+      },
+      init: function () {
+        var d = this.data;
+        var image = document.querySelector('#titulo');
+        var tex = new THREE.Texture(image);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 16;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.repeat.x = -1;     // evita que se vea al revés desde adentro
+        tex.offset.x = 1;
+        tex.needsUpdate = true;
+
+        var alto = d.ancho * (image.naturalHeight / image.naturalWidth);
+        var thetaLength = d.ancho / d.radio;
+        var thetaStart = Math.PI - thetaLength / 2;
+        var geo = new THREE.CylinderGeometry(d.radio, d.radio, alto, 96, 1, true, thetaStart, thetaLength);
+        var mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          transparent: true,
+          side: THREE.BackSide,
+          roughness: 1,
+          metalness: 0,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap: tex,
+          emissiveIntensity: d.brillo,
+          alphaTest: 0.02
+        });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = d.y;
+        this.el.setObject3D('mesh', mesh);
+      }
+    });
+
+    // ===== PARPADEO de una parte de la tira LED =====
+    AFRAME.registerComponent('parpadeo', {
+      schema: {
+        encendido: {default: '#2a7bff'},
+        apagado:   {default: '#07142e'},
+        minOn:     {default: 600},
+        maxOn:     {default: 2600},
+        minOff:    {default: 60},
+        maxOff:    {default: 320}
+      },
+      init: function () {
+        var self = this, d = this.data, el = this.el, prendido = true;
+        var rnd = function (a, b) { return a + Math.random() * (b - a); };
+        var ciclo = function () {
+          prendido = !prendido;
+          el.setAttribute('material', 'color', prendido ? d.encendido : d.apagado);
+          var espera = prendido ? rnd(d.minOn, d.maxOn) : rnd(d.minOff, d.maxOff);
+          self.timer = setTimeout(ciclo, espera);
+        };
+        self.timer = setTimeout(ciclo, rnd(d.minOn, d.maxOn));
+      },
+      remove: function () { clearTimeout(this.timer); }
+    });
+
+    // ===== NEBLINA: nubes suaves que derivan lentamente (una baja y una alta/espesa) =====
+    AFRAME.registerComponent('neblina', {
+      schema: {
+        cantidad: {default: 22},
+        radioMax: {default: 6.8},
+        yMin:     {default: 0.15},
+        yMax:     {default: 1.1},
+        tamano:   {default: 5.5},
+        opacidad: {default: 0.13},
+        color:    {default: '#8fa6c8'},
+        velocidad:{default: 0.045}
+      },
+      init: function () {
+        var d = this.data;
+        var S = 256, c = document.createElement('canvas');
+        c.width = c.height = S;
+        var g = c.getContext('2d');
+        for (var i = 0; i < 9; i++) {
+          var x = S * (0.25 + Math.random() * 0.5), y = S * (0.25 + Math.random() * 0.5);
+          var r = S * (0.18 + Math.random() * 0.22);
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, 'rgba(255,255,255,0.55)');
+          gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr;
+          g.fillRect(0, 0, S, S);
+        }
+        var tex = new THREE.CanvasTexture(c);
+
+        this.nubes = [];
+        var grupo = new THREE.Group();
+        for (var n = 0; n < d.cantidad; n++) {
+          var mat = new THREE.SpriteMaterial({
+            map: tex, color: new THREE.Color(d.color),
+            transparent: true, opacity: d.opacidad * (0.6 + Math.random() * 0.7),
+            depthWrite: false, fog: false
+          });
+          var sp = new THREE.Sprite(mat);
+          var ang = Math.random() * Math.PI * 2;
+          var rad = Math.sqrt(Math.random()) * d.radioMax;
+          var esc = d.tamano * (0.7 + Math.random() * 0.8);
+          sp.scale.set(esc, esc * 0.5, 1);
+          sp.position.set(Math.cos(ang) * rad, d.yMin + Math.random() * (d.yMax - d.yMin), Math.sin(ang) * rad);
+          sp.userData = {
+            ang: ang, rad: rad,
+            v: (Math.random() < 0.5 ? -1 : 1) * d.velocidad * (0.5 + Math.random()),
+            fase: Math.random() * 6.28,
+            y0: sp.position.y, op0: mat.opacity
+          };
+          grupo.add(sp);
+          this.nubes.push(sp);
+        }
+        this.el.setObject3D('neblina', grupo);
+      },
+      tick: function (time, dt) {
+        var s = dt / 1000;
+        for (var i = 0; i < this.nubes.length; i++) {
+          var sp = this.nubes[i], u = sp.userData;
+          u.ang += u.v * s;
+          sp.position.x = Math.cos(u.ang) * u.rad;
+          sp.position.z = Math.sin(u.ang) * u.rad;
+          sp.position.y = u.y0 + Math.sin(time * 0.0004 + u.fase) * 0.1;
+          sp.material.opacity = u.op0 * (0.8 + 0.2 * Math.sin(time * 0.0006 + u.fase));
+        }
+      }
+    });
+
+    // ===== POLVO SUPERIOR: partículas flotando en el aire, sobre todo arriba =====
+    AFRAME.registerComponent('polvo', {
+      schema: {
+        cantidad: {default: 450},
+        radio:    {default: 7},
+        yMin:     {default: 1.6},
+        yMax:     {default: 4.4},
+        tamano:   {default: 0.07},
+        opacidad: {default: 0.55},
+        color:    {default: '#cfe0ff'}
+      },
+      init: function () {
+        var d = this.data, n = d.cantidad;
+        var S = 64, c = document.createElement('canvas');
+        c.width = c.height = S;
+        var g = c.getContext('2d');
+        var gr = g.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
+        gr.addColorStop(0, 'rgba(255,255,255,1)');
+        gr.addColorStop(0.4, 'rgba(255,255,255,0.45)');
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, S, S);
+        var tex = new THREE.CanvasTexture(c);
+
+        var pos = new Float32Array(n * 3);
+        this.vel = new Float32Array(n * 3);
+        this.fase = new Float32Array(n);
+        for (var i = 0; i < n; i++) {
+          var ang = Math.random() * Math.PI * 2;
+          var rad = Math.sqrt(Math.random()) * d.radio;
+          var t = Math.pow(Math.random(), 0.6);
+          pos[i*3]   = Math.cos(ang) * rad;
+          pos[i*3+1] = d.yMin + t * (d.yMax - d.yMin);
+          pos[i*3+2] = Math.sin(ang) * rad;
+          this.vel[i*3]   = (Math.random() - 0.5) * 0.06;
+          this.vel[i*3+1] = (Math.random() - 0.5) * 0.02 - 0.005;
+          this.vel[i*3+2] = (Math.random() - 0.5) * 0.06;
+          this.fase[i] = Math.random() * 6.28;
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        var mat = new THREE.PointsMaterial({
+          map: tex, color: new THREE.Color(d.color), size: d.tamano,
+          transparent: true, opacity: d.opacidad, depthWrite: false,
+          sizeAttenuation: true, fog: false
+        });
+        this.puntos = new THREE.Points(geo, mat);
+        this.puntos.frustumCulled = false;
+        this.el.setObject3D('polvo', this.puntos);
+      },
+      tick: function (time, dt) {
+        var d = this.data, s = dt / 1000;
+        var p = this.puntos.geometry.attributes.position, a = p.array, n = d.cantidad;
+        for (var i = 0; i < n; i++) {
+          var k = i * 3;
+          a[k]   += (this.vel[k]   + Math.sin(time * 0.0003 + this.fase[i]) * 0.012) * s;
+          a[k+1] += (this.vel[k+1] + Math.cos(time * 0.00025 + this.fase[i]) * 0.008) * s;
+          a[k+2] += (this.vel[k+2] + Math.cos(time * 0.0003 + this.fase[i]) * 0.012) * s;
+          var r2 = a[k]*a[k] + a[k+2]*a[k+2];
+          if (r2 > d.radio * d.radio) { a[k] *= -0.92; a[k+2] *= -0.92; }
+          if (a[k+1] > d.yMax) a[k+1] = d.yMin;
+          if (a[k+1] < d.yMin) a[k+1] = d.yMax;
+        }
+        p.needsUpdate = true;
+        this.puntos.material.opacity = d.opacidad * (0.85 + 0.15 * Math.sin(time * 0.0012));
+      }
+    });
+
+    // ===== TV ANALÓGICA: la pantalla verde brilla y titila + luz verde que parpadea =====
+    AFRAME.registerComponent('tv-brillo', {
+      schema: {
+        color:   {default: '#39ff6a'},
+        base:    {default: 1.4},
+        luz:     {type: 'selector'},
+        luzBase: {default: 1.1},
+        nombre:  {default: 'pantalla|screen|glass|vidrio|display|monitor|crt'}
+      },
+      init: function () {
+        var self = this, d = this.data;
+        this.mats = [];
+        this.el.addEventListener('model-loaded', function () {
+          var root = self.el.getObject3D('mesh');
+          if (!root) return;
+          var re = new RegExp(d.nombre, 'i');
+          var verde = new THREE.Color(d.color);
+          root.traverse(function (o) {
+            if (!o.isMesh) return;
+            var lista = Array.isArray(o.material) ? o.material : [o.material];
+            lista.forEach(function (m, idx) {
+              if (!m || !m.color) return;
+              var c = m.color;
+              var esVerde = c.g > 0.25 && c.g > c.r * 1.25 && c.g > c.b * 1.25;
+              var porNombre = re.test(o.name || '') || re.test(m.name || '');
+              if (!esVerde && !porNombre) return;
+              var nm = m.clone();
+              nm.emissive = verde.clone();
+              nm.emissiveIntensity = d.base;
+              if (m.map && porNombre && !esVerde) { nm.emissiveMap = m.map; }
+              nm.toneMapped = false;
+              nm.needsUpdate = true;
+              if (Array.isArray(o.material)) { o.material[idx] = nm; } else { o.material = nm; }
+              self.mats.push(nm);
+            });
+          });
+          if (!self.mats.length) {
+            console.warn('tv-brillo: no encontré la pantalla verde. Cambia el parámetro "nombre" con el nombre de su malla.');
+          }
+        });
+        this.golpe = 0;
+      },
+      tick: function (time, dt) {
+        var d = this.data;
+        var f = d.base * (0.82 + 0.18 * Math.sin(time * 0.045) * Math.sin(time * 0.0113 + 1.3)
+                              + (Math.random() - 0.5) * 0.18);
+        if (this.golpe > 0) {
+          this.golpe -= dt;
+          f *= this.modo > 0 ? 1.7 : 0.15;
+        } else if (Math.random() < 0.004) {
+          this.golpe = 40 + Math.random() * 110;
+          this.modo = Math.random() < 0.6 ? 1 : -1;
+        }
+        for (var i = 0; i < this.mats.length; i++) { this.mats[i].emissiveIntensity = f; }
+        if (d.luz && d.luz.components && d.luz.components.light && d.luz.components.light.light) {
+          d.luz.components.light.light.intensity = d.luzBase * (f / d.base);
+        }
+      }
+    });
+
+    // ===== Pedestales + modelos girando + luz propia + HAZ DE LUZ fría desde el techo =====
+    AFRAME.registerComponent('galeria-ring', {
+      schema: {
+        items:  {type: 'array', default: ['ana','esclavas','f451','historia','pedagogia','juegos']},
+        radius: {default: 4.5},
+        altura: {default: 1},
+        escala: {default: 1},
+        dur:    {default: 6000},
+        luz:    {default: 1.5},
+        haz:    {default: 0.08}
+      },
+      init: function () {
+        var d = this.data, n = d.items.length;
+        for (var i = 0; i < n; i++) {
+          var id = d.items[i].trim();
+          var a = (i / n) * Math.PI * 2;
+          var g = document.createElement('a-entity');
+          g.setAttribute('position', (Math.sin(a) * d.radius) + ' 0 ' + (-Math.cos(a) * d.radius));
+          g.innerHTML =
+            '<a-cylinder radius="0.55" height="' + d.altura + '" position="0 ' + (d.altura / 2) + ' 0" ' +
+              'segments-radial="28" segments-height="8" piedra="rx: 2; ry: 1; irregular: 0.09" ' +
+              'material="color:#ffffff; roughness:1"></a-cylinder>' +
+            '<a-entity gltf-model="#' + id + '" scale="' + d.escala + ' ' + d.escala + ' ' + d.escala + '" ' +
+              'position="0 ' + (d.altura + 0.7) + ' 0" ' +
+              'animation="property: rotation; to: 0 360 0; loop: true; dur: ' + d.dur + '; easing: linear"></a-entity>' +
+            '<a-light type="point" color="#ffe9c8" intensity="' + d.luz + '" distance="9" decay="1.5" ' +
+              'position="0 ' + (d.altura + 2.5) + ' 0"></a-light>' +
+            (d.haz > 0
+              ? '<a-cone radius-top="0.1" radius-bottom="0.95" height="4" open-ended="true" position="0 2.4 0" ' +
+                  'material="color:#9dc4ff; shader:flat; transparent:true; opacity:' + d.haz + '; ' +
+                  'blending:additive; depthWrite:false; side:double; fog:false"></a-cone>'
+              : '');
+          this.el.appendChild(g);
+        }
+      }
+    });
+  </script>
+</head>
+
+<body>
+  <!-- fondo y niebla azul acero, estilo "Dark" -->
+  <a-scene background="color: #050a12" fog="type: exponential; color: #0a1727; density: 0.045">
+
+    <a-assets>
+      <img id="titulo" src="./titulo.png">
+      <a-asset-item id="ana"       src="./ana.glb"></a-asset-item>
+      <a-asset-item id="esclavas"  src="./esclavas.glb"></a-asset-item>
+      <a-asset-item id="f451"      src="./451.glb"></a-asset-item>
+      <a-asset-item id="historia"  src="./historia.glb"></a-asset-item>
+      <a-asset-item id="pedagogia" src="./pedagogia.glb"></a-asset-item>
+      <a-asset-item id="juegos"    src="./juegos.glb"></a-asset-item>
+      <a-asset-item id="tv"        src="./tv.glb"></a-asset-item>
+    </a-assets>
+
+    <!-- ===== LUCES GENERALES (azul frío, poca luz, contraste alto) ===== -->
+    <a-light type="ambient" color="#5f86bf" intensity="0.75"></a-light>
+    <a-light type="hemisphere" color="#7fb0ff" groundColor="#04070c" intensity="0.55"></a-light>
+
+    <!-- brillo azul que cae de la tira LED sobre el muro -->
+    <a-light type="point" color="#2f6fff" intensity="1.0" distance="11" decay="1.5" position="0 4.2 -5"></a-light>
+    <a-light type="point" color="#2f6fff" intensity="1.0" distance="11" decay="1.5" position="4.3 4.2 2.5"></a-light>
+    <a-light type="point" color="#2f6fff" intensity="1.0" distance="11" decay="1.5" position="-4.3 4.2 2.5"></a-light>
+
+    <!-- ===== PISO ===== -->
+    <a-circle position="0 0 0" rotation="-90 0 0" radius="7.5"
+              material="color: #24282e; roughness: 1"></a-circle>
+
+    <!-- ===== MURO (obra negra, teñido azul por las luces) ===== -->
+    <a-cylinder position="0 2.25 0" radius="7.5" height="4.5" open-ended="true"
+                obra-negra="rx: 8; ry: 2"
+                material="color: #a3adc0; side: double"></a-cylinder>
+
+    <!-- juntas horizontales -->
+    <a-torus position="0 0.9 0" rotation="90 0 0" radius="7.5" radius-tubular="0.03" material="color: #0d1118"></a-torus>
+    <a-torus position="0 1.8 0" rotation="90 0 0" radius="7.5" radius-tubular="0.03" material="color: #0d1118"></a-torus>
+    <a-torus position="0 2.7 0" rotation="90 0 0" radius="7.5" radius-tubular="0.03" material="color: #0d1118"></a-torus>
+    <a-torus position="0 3.6 0" rotation="90 0 0" radius="7.5" radius-tubular="0.03" material="color: #0d1118"></a-torus>
+
+    <!-- ===== BÓVEDA (obra negra) ===== -->
+    <a-sphere position="0 4.5 0" radius="7.5" theta-length="90"
+              obra-negra="rx: 4; ry: 3"
+              material="color: #8c96a8; side: double"></a-sphere>
+
+    <!-- ===== TIRA LED AZUL (una parte parpadea) ===== -->
+    <a-torus position="0 4.45 0" rotation="90 0 0" radius="7.3" radius-tubular="0.05" arc="240"
+             material="color: #2a7bff; shader: flat"></a-torus>
+    <a-torus position="0 4.45 0" rotation="90 0 240" radius="7.3" radius-tubular="0.05" arc="60"
+             material="color: #2a7bff; shader: flat"
+             parpadeo="minOn: 500; maxOn: 2200; minOff: 60; maxOff: 280"></a-torus>
+    <a-torus position="0 4.45 0" rotation="90 0 300" radius="7.3" radius-tubular="0.05" arc="60"
+             material="color: #2a7bff; shader: flat"
+             parpadeo="minOn: 900; maxOn: 3200; minOff: 100; maxOff: 450"></a-torus>
+
+    <!-- ===== IMAGEN DEL TÍTULO EN EL MURO, ENTRE LAS JUNTAS ===== -->
+    <a-entity titulo-muro="ancho: 7; radio: 7.46; y: 2.25; brillo: 0.55"></a-entity>
+
+    <!-- ===== PEDESTALES + MODELOS GIRATORIOS (luz cálida + haz frío) ===== -->
+    <a-entity galeria-ring="radius: 3.2; altura: 1; escala: 1; dur: 6000; luz: 1.5; haz: 0.08"></a-entity>
+
+    <!-- ===== TELE ANALÓGICA ===== -->
+    <a-entity gltf-model="#tv" position="1.8 0.8 -3.84" rotation="0 -117 0"
+              scale="0.32 0.32 0.32"
+              tv-brillo="color: #39ff6a; base: 1.4; luz: #luz-tv; luzBase: 1.1"></a-entity>
+    <a-light id="luz-tv" type="point" color="#39ff6a" intensity="1.1" distance="4" decay="2"
+             position="1.46 1.1 -3.12"></a-light>
+
+    <!-- ===== ATMÓSFERA ===== -->
+    <!-- neblina baja, a ras de piso -->
+    <a-entity neblina="cantidad: 22; yMin: 0.15; yMax: 1.1; tamano: 5.5; opacidad: 0.14; color: #7f9cc8"></a-entity>
+    <!-- neblina espesa superior -->
+    <a-entity neblina="cantidad: 34; yMin: 2.7; yMax: 4.3; tamano: 8; opacidad: 0.2; color: #5f86c4; velocidad: 0.03"></a-entity>
+    <!-- polvo flotando en la parte alta -->
+    <a-entity polvo="cantidad: 450; yMin: 1.6; yMax: 4.4; tamano: 0.07; opacidad: 0.55; color: #cfe0ff"></a-entity>
+
+    <!-- ===== CÁMARA / JUGADOR ===== -->
+    <a-entity position="0 0 0">
+      <a-entity camera look-controls wasd-controls="acceleration: 18" position="0 1.6 0"></a-entity>
+    </a-entity>
+
+  </a-scene>
+</body>
+</html>
